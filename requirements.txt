@@ -1,0 +1,25 @@
+# requirements.txt
+earthengine-api
+geopandas
+geobr
+joblib
+matplotlib
+numpy
+optuna
+pandas
+planetary-computer
+pyarrow
+pyyaml
+rasterio
+requests
+rioxarray
+scikit-learn
+scipy
+seaborn
+shap
+shapely
+tqdm
+xgboost
+pystac-client
+pytest
+

@@ -1,0 +1,70 @@
+# .gitignore
+.DS_Store
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.mplconfig/
+
+# credentials and local secrets
+*.jsonl
+credentials/
+service-account*.json
+earthengine-credentials
+
+# logs
+logs/**
+!logs/
+!logs/.gitkeep
+*.log
+
+# generated data
+data/**
+!data/
+!data/raw/
+!data/raw/.gitkeep
+!data/interim/
+!data/interim/.gitkeep
+!data/processed/
+!data/processed/.gitkeep
+
+# generated reports
+reports/**
+!reports/
+!reports/audits/
+!reports/audits/.gitkeep
+!reports/evaluations/
+!reports/evaluations/.gitkeep
+!reports/figures/
+!reports/figures/.gitkeep
+
+# generated models
+models/**
+!models/
+!models/trained/
+!models/trained/.gitkeep
+!models/artifacts/
+!models/artifacts/.gitkeep
+
+# heavy geospatial and tabular outputs
+*.csv
+*.gpkg
+*.geojson
+*.joblib
+*.parquet
+*.pkl
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.tif
+*.tiff
+*.vrt
+*.zip
+*.png
+*.pdf
+*.svg

@@ -1,0 +1,215 @@
+# config/config.yaml
+# Public reproducibility configuration for the Cerrado wildfire prediction study.
+
+project:
+  name: cerrado-wildfire-prediction-reproducibility
+  seed: 42
+  study_period:
+    start: "2019-01-01"
+    end: "2025-12-31"
+
+paths:
+  raw: data/raw
+  interim: data/interim
+  processed: data/processed
+  reports: reports
+
+gee:
+  # Replace before running Earth Engine extraction.
+  cloud_project: YOUR_GCP_PROJECT_ID
+  assets:
+    aoi: projects/YOUR_GCP_PROJECT_ID/assets/cerrado/aoi_placeholder
+    cerrado_mg_mask: projects/YOUR_GCP_PROJECT_ID/assets/cerrado/cerrado_mg_mask_placeholder
+    training_points: projects/YOUR_GCP_PROJECT_ID/assets/cerrado/training_points_placeholder
+    aoi_test_points: projects/YOUR_GCP_PROJECT_ID/assets/cerrado/aoi_test_points_placeholder
+  scale_meters: 1000
+  drive_folder: gee_exports_cerrado_wildfire
+
+aois:
+  cnuc_codes:
+    - id: pau_furado
+      cd_cnuc: "0000.31.1770"
+      name: "Parque Estadual do Pau Furado"
+      za_expected: plano_de_manejo
+      uc_only_test: false
+    - id: serra_cabral
+      cd_cnuc: "0000.31.0890"
+      name: "Parque Estadual da Serra do Cabral"
+      za_expected: plano_de_manejo
+      uc_only_test: false
+
+bdqueimadas:
+  csv_glob: data/raw/bdqueimadas/csv/focos_br_ref_*.csv
+  bioma_filter: Cerrado
+  estado_filter:
+    - "MINAS GERAIS"
+  satellite_filter:
+    - "AQUA_M-T"
+
+boundaries:
+  state_code: MG
+  biome_name: Cerrado
+  source_crs: "EPSG:4674"
+  target_crs: "EPSG:4674"
+  metric_crs: "EPSG:5880"
+  output_geojson: data/processed/shapefiles/cerrado_mg.geojson
+  output_states_geojson: data/processed/shapefiles/brazil_states.geojson
+  output_dem: data/processed/elevation/cerrado_mg_dem.tif
+  geobr_year_state: 2020
+  geobr_year_biomes: 2019
+  dem_collection: cop-dem-glo-30
+  dem_resolution_degrees: 0.005
+
+cnuc:
+  shp_path: data/raw/cnuc/shapefiles/cnuc_2026_03_atualizado/cnuc_2026_03_atualizado.shp
+
+phase1:
+  golden_positives_path: data/interim/golden_positives.parquet
+  intermediate_dir: data/interim
+  step_outputs:
+    step0: positives_step0_raw.parquet
+    step1: positives_step1_cerrado_mg.parquet
+    step2: positives_step2_landcover.parquet
+    step3: positives_step3_merged.parquet
+    step4: positives_step4_in_season.parquet
+  step_audits_dir: reports/audits
+  step_audit_basename: positives
+  fire_season_months: [5, 6, 7, 8, 9, 10]
+  cluster_distance_km: 3.0
+  cluster_temporal_window_days: 3
+  landcover:
+    gee_asset: projects/mapbiomas-public/assets/brazil/lulc/collection9/mapbiomas_collection90_integration_v1
+    band_prefix: classification_
+    visualization_band_years: [2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    latest_band_year: 2023
+    visualization_scale: 250
+    raster_path: data/processed/landcover/cerrado_mg_mapbiomas.tif
+    exclude_classes: [9, 15, 18, 19, 20, 21, 24, 25, 30, 31, 33, 35, 36, 39, 40, 41, 46, 47, 48, 62]
+    gee_sample_chunk_size: 5000
+    drive_folder: gee_exports_cerrado_wildfire
+
+sampling:
+  positives_path: data/interim/golden_positives.parquet
+  samples_path: data/interim/spatiotemporal_samples.parquet
+  audit_report: reports/audits/phase1_samples_audit.json
+  ratio: 10
+  buffer_km: 5.0
+  rng_seed: 42
+  oversampling_factor: 4
+  max_iterations: 50
+
+aoi_test:
+  positives_path: data/interim/aoi_test_positives.parquet
+  samples_path: data/interim/aoi_test_samples.parquet
+  audit_report: reports/audits/aoi_test_samples_audit.json
+  ratio: 100
+  buffer_km: 5.0
+  rng_seed: 17
+  oversampling_factor: 6
+  max_iterations: 80
+  stage1_extracted_path: data/raw/gee/stage1_aoi_test/era5_land_samples.parquet
+  stage1_processed_path: data/processed/stage1_aoi_test.parquet
+  stage2_extracted_path: data/raw/gee/stage2_aoi_test/surface_samples.parquet
+  stage2_processed_path: data/processed/stage2_aoi_test.parquet
+  stage3_extracted_path: data/raw/gee/stage3_aoi_test/topography_samples.parquet
+  stage3_processed_path: data/processed/stage3_aoi_test.parquet
+  stage4_extracted_path: data/raw/gee/stage4_aoi_test/temporal_history.parquet
+  stage4_processed_path: data/processed/stage4_aoi_test.parquet
+
+modeling:
+  cv_folds: 5
+  pos_label: 1
+  primary_metric: pr_auc
+  overfitting_threshold: 0.05
+  feature_lag_days: 0
+  models:
+    - logistic
+    - random_forest
+    - xgboost
+  tuning:
+    sampler: tpe
+    pruner: median
+    max_trials_per_model:
+      logistic: 30
+      random_forest: 30
+      xgboost: 50
+    trial_timeout_seconds: 600
+    bootstrap_iterations_for_ci: 1000
+  shap:
+    test_subsample: 5000
+    rng_seed: 42
+
+stage1:
+  era5_collection: ECMWF/ERA5_LAND/DAILY_AGGR
+  bands:
+    - temperature_2m
+    - dewpoint_temperature_2m
+    - u_component_of_wind_10m
+    - v_component_of_wind_10m
+    - total_precipitation_sum
+  gee_sample_chunk_size: 5000
+  shard_by: year
+  output_path: data/raw/gee/stage1/era5_land_samples.parquet
+  processed_path: data/processed/stage1.parquet
+
+stage2:
+  ndvi_collection: MODIS/061/MOD13Q1
+  ndvi_band: NDVI
+  ndvi_scale_factor: 0.0001
+  ndvi_lookback_days: 32
+  reflectance_collection: MODIS/061/MOD09GA
+  reflectance_fallback_days: 32
+  ndwi_nir_band: sur_refl_b02
+  ndwi_swir_band: sur_refl_b06
+  reflectance_scale_factor: 0.0001
+  lst_collection: MODIS/061/MOD11A1
+  lst_band: LST_Day_1km
+  lst_scale_factor: 0.02
+  lst_fallback_days: 32
+  gee_sample_chunk_size: 5000
+  output_path: data/raw/gee/stage2/surface_samples.parquet
+  processed_path: data/processed/stage2.parquet
+
+stage3:
+  dem_image: USGS/SRTMGL1_003
+  dem_band: elevation
+  worldcover_image: ESA/WorldCover/v200/2021
+  worldcover_band: Map
+  built_class_value: 50
+  built_distance_max_m: 100000
+  built_distance_scale_m: 100
+  gee_sample_chunk_size: 5000
+  gee_sample_scale_meters: 100
+  output_path: data/raw/gee/stage3/topography_samples.parquet
+  processed_path: data/processed/stage3.parquet
+
+stage4:
+  history_output_path: data/raw/gee/stage4/temporal_history.parquet
+  processed_path: data/processed/stage4.parquet
+  gee_sample_chunk_size: 5000
+  checkpoint_every_history_dates: 10
+
+ewma:
+  half_lives_days: [3, 7, 15]
+  lookback_days: 60
+  include_current_day: false
+  min_history_days: 1
+  apply_to:
+    - t2m_c
+    - rh2m
+    - precip_mm
+    - ndvi
+    - ndwi
+    - lst
+  naming: "{var}_ewma_{halflife}d"
+  causal: true
+
+audit_fires:
+  output: reports/audits/phase1_fires_intake_audit.json
+  sample_frac: 0.05
+  max_sample_rows: 50000
+  peak_memory_warn_mb: 512
+  min_positives_warn: 100
+  bytes_per_row_memory: 41
+  bytes_per_row_parquet: 16
+  bytes_per_kdtree_point: 80
