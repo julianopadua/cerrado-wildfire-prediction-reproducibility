@@ -2,6 +2,18 @@
 
 This repository reproduces the public workflow for the Cerrado wildfire occurrence study: active-fire positives, rule-based pseudo-absences, dedicated AOI test sets, staged Google Earth Engine covariate extraction, processed ablation tables, model evaluation, and selected figures.
 
+![Workflow diagram](assets/figures/202605-paper-diagram.png)
+
+## Table of Contents
+
+- [Scope](#scope)
+- [Repository Guide](#repository-guide)
+- [What Is Publicly Reproducible](#what-is-publicly-reproducible)
+- [Quick Start](#quick-start)
+- [Main Workflow](#main-workflow)
+- [Expected Outputs](#expected-outputs)
+- [More Documentation](#more-documentation)
+
 ## Scope
 
 The workflow targets two protected areas in Minas Gerais Cerrado:
@@ -15,6 +27,22 @@ The study period is 2019-01-01 through 2025-12-31. The modeling design uses four
 2. Surface fusion with MODIS NDVI, NDWI, and LST.
 3. Static spatial fusion with topography and built-up proximity.
 4. Light temporal fusion with causal EWMA lags.
+
+## Repository Guide
+
+Use this README as the short entry point. The other Markdown files hold the details needed before running long jobs:
+
+- `DATA_SOURCES.md`: official source URLs, access mode, dataset role, version notes, and terms notes.
+- `DATA_AVAILABILITY.md`: what is tracked here, what is generated locally, and how external processed-data bundles should be laid out.
+- `GEE_SETUP.md`: Earth Engine authentication, required public datasets, user asset placeholders, and GEE-dependent commands.
+- `LICENSE`: MIT license for code. Data remain subject to the original source terms.
+
+For code and configuration:
+
+- `config/config.yaml`: study period, AOIs, source paths, GEE placeholders, sampling parameters, stage outputs, and modeling settings.
+- `Makefile`: the supported command interface for setup, data preparation, extraction, preprocessing, audits, training, evaluation, and figures.
+- `src/`: reproducibility workflow modules.
+- `tests/`: quick checks that do not rebuild the dataset.
 
 ## What Is Publicly Reproducible
 
@@ -76,11 +104,10 @@ Run the same stage targets with `STAGE=2`, `STAGE=3`, and `STAGE=4`. Stage 4 req
 - `models/trained/`: trained model artifacts.
 - `models/artifacts/`: feature importance and SHAP artifacts.
 
-## Data Notes
+## More Documentation
 
-See `DATA_SOURCES.md` for source URLs, access paths, and terms notes. See `DATA_AVAILABILITY.md` for how raw, interim, processed, evaluation, figure, and model artifacts are separated.
+Read `DATA_SOURCES.md` before downloading or redistributing any data. It lists each public source, the official URL, access path, version or asset used, and terms notes.
 
-## GEE Notes
+Read `DATA_AVAILABILITY.md` if you are using a processed-data release instead of rebuilding from raw sources. It explains how to place raw, interim, processed, evaluation, figure, and model artifacts.
 
-See `GEE_SETUP.md` for authentication, required public datasets, asset placeholders, and long-running targets.
-
+Read `GEE_SETUP.md` before running any Earth Engine target. It explains authentication, required datasets, asset placeholders, and which commands can take a long time.

@@ -68,3 +68,8 @@ models/**
 *.png
 *.pdf
 *.svg
+
+# curated README assets
+!assets/
+!assets/figures/
+!assets/figures/202605-paper-diagram.png
